@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.gudeyou.mapper.SessionMapper">
+    <select id="sessionVersion" resultType="integer">
+        SELECT session_version FROM gd_user WHERE id=#{id} AND deleted_at IS NULL
+    </select>
+    <select id="disclaimerRead" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM gd_disclaimer_read WHERE reader_key=#{reader})
+    </select>
+    <insert id="acknowledgeDisclaimer">
+        INSERT INTO gd_disclaimer_read(reader_key) VALUES(#{reader})
+        ON DUPLICATE KEY UPDATE reader_key=VALUES(reader_key)
+    </insert>
+    <update id="claimGuestRead">
+        UPDATE gd_disclaimer_read SET claimed=TRUE WHERE reader_key=#{reader} AND claimed=FALSE
+    </update>
+</mapper>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.gudeyou.mapper.CatalogMapper">
+    <sql id="materialFields">
+        m.id,m.title,m.game,m.category_id,c.name AS category,m.description,m.price,m.cover,m.detail_images,m.preview,m.featured,m.updated,m.views,m.downloads
+    </sql>
+    <sql id="materialTables">FROM gd_material m JOIN gd_category c ON c.id=m.category_id</sql>
+    <sql id="materialFilter">
+        WHERE m.published=1
+          AND (#{category}=0 OR m.category_id=#{category})
+          AND (m.title LIKE #{term} OR m.game LIKE #{term})
+        <if test="sort == 'featured'">AND m.featured=1</if>
+    </sql>
+
+    <select id="categories" resultType="map">
+        WITH games AS (
+            SELECT category_id,game,cover,id,COUNT(*) OVER per_game AS materials, SUM(views) OVER per_game AS game_views, ROW_NUMBER() OVER (PARTITION BY category_id,game ORDER BY (cover&lt;&gt;'') DESC,views DESC,id DESC) AS pick
+            FROM gd_material WHERE published=1
+            WINDOW per_game AS (PARTITION BY category_id,game)
+        ), ranked AS (
+            SELECT category_id,cover,materials,ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY (cover&lt;&gt;'') DESC,game_views DESC,id DESC) AS pos
+            FROM games WHERE pick=1
+        )
+        SELECT c.id,c.name,c.sort_order AS sortOrder,COALESCE(SUM(r.materials),0) AS total,
+               MAX(CASE WHEN pos=1 THEN cover END) AS cover1,
+               MAX(CASE WHEN pos=2 THEN cover END) AS cover2,
+               MAX(CASE WHEN pos=3 THEN cover END) AS cover3
+        FROM gd_category c LEFT JOIN ranked r ON r.category_id=c.id GROUP BY c.id,c.name,c.sort_order ORDER BY c.sort_order DESC,c.name,c.id
+    </select>
+
+    <select id="settings" resultType="map">
+        SELECT name,content FROM gd_site WHERE name IN ('logo','navigation','notice','support','terms','disclaimer')
+    </select>
+
+    <select id="countMaterials" resultType="long">
+        SELECT COUNT(*) <include refid="materialTables"/>  <include refid="materialFilter"/>
+    </select>
+
+    <select id="listMaterials" resultType="map">
+        SELECT <include refid="materialFields"/> <include refid="materialTables"/>  <include refid="materialFilter"/> ORDER BY <if test="sort == 'hot'">m.views DESC,</if> m.updated DESC,m.id DESC LIMIT 15 OFFSET #{offset}
+    </select>
+
+    <update id="incrementViews">
+        UPDATE gd_material SET views=views+1 WHERE id=#{id} AND published=1
+    </update>
+
+    <select id="publishedDetail" resultType="map">
+        SELECT <include refid="materialFields"/> <include refid="materialTables"/>  WHERE m.id=#{id} AND m.published=1
+    </select>
+
+    <select id="previousMaterial" resultType="map">
+        SELECT id,title FROM gd_material WHERE published=1 AND id&lt;#{id} ORDER BY id DESC LIMIT 1
+    </select>
+
+    <select id="nextMaterial" resultType="map">
+        SELECT id,title FROM gd_material WHERE published=1 AND id&gt;#{id} ORDER BY id ASC LIMIT 1
+    </select>
+
+    <select id="purchaseCount" resultType="integer">
+        SELECT COUNT(*) FROM gd_video_purchase v JOIN gd_order o ON o.number=v.number WHERE v.material_id=#{id} AND v.user_id=#{user} AND o.state='PAID'
+    </select>
+
+    <select id="balance" resultType="long">
+        SELECT COALESCE(MAX(balance_cents),0) FROM gd_wallet WHERE user_id=#{user}
+    </select>
+
+    <update id="incrementDownloads">
+        UPDATE gd_material SET downloads=downloads+1 WHERE id=#{id} AND published=1 AND (EXISTS(SELECT 1 FROM gd_user WHERE id=#{user} AND expires_at&gt;NOW()) OR EXISTS(SELECT 1 FROM gd_video_purchase v JOIN gd_order o ON v.number=o.number WHERE v.material_id=#{id} AND v.user_id=#{user} AND o.state='PAID'))
+    </update>
+
+    <select id="delivery" resultType="map">
+        SELECT link,code,NOW() AS received_at FROM gd_material WHERE id=#{id}
+    </select>
+
+    <select id="activePlans" resultType="map">
+        SELECT * FROM gd_plan WHERE enabled=1 ORDER BY cents
+    </select>
+
+    <select id="buyerOrders" resultType="map">
+        SELECT number,plan_name,cents,days,state,created FROM gd_order WHERE user_id=#{userId} ORDER BY created DESC
+    </select>
+    <sql id="visibleOrders">
+        FROM gd_order o LEFT JOIN gd_hidden_order h ON h.number=o.number
+        WHERE o.user_id=#{userId} AND (h.number IS NULL OR o.state='PAID')
+    </sql>
+    <select id="orderCount" resultType="long">
+        SELECT COUNT(*) <include refid="visibleOrders"/>
+    </select>
+    <select id="orderPage" resultType="map">
+        SELECT p.number,p.plan_name,p.cents,p.days,p.state,p.created,v.material_id,v.title,m.cover,m.published
+        FROM (SELECT o.* <include refid="visibleOrders"/>
+              ORDER BY o.created DESC,o.number DESC LIMIT 10 OFFSET #{offset}) p
+        LEFT JOIN gd_video_purchase v ON v.number=p.number
+        LEFT JOIN gd_material m ON m.id=v.material_id
+        ORDER BY p.created DESC,p.number DESC
+    </select>
+    <insert id="hidePending">
+        INSERT INTO gd_hidden_order(number)
+        SELECT number FROM gd_order WHERE number=#{number} AND user_id=#{userId} AND state='PENDING'
+        ON DUPLICATE KEY UPDATE number=gd_hidden_order.number
+    </insert>
+</mapper>

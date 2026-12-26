@@ -1,0 +1,37 @@
+* {box-sizing:border-box}
+body {margin:0;color:#19191d;background:#f5f5f7;font:15px/1.55 Inter,"Microsoft YaHei",sans-serif}
+a {color:#146cce;text-decoration:none} a:hover {text-decoration:underline}
+button,input,select,textarea {font:inherit;color:inherit;background:white;border:1px solid #dadce2;border-radius:10px;padding:9px 13px}
+button {font-size:13px;line-height:1.45;padding:5px 10px;border-radius:7px}
+.el-message-box__btns .el-button {height:28px;padding:4px 10px;font-size:13px}
+button,select {cursor:pointer} button:hover {border-color:#92b9e8} button:disabled {opacity:.6;cursor:wait}
+input:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible {outline:2px solid #81b9f4;outline-offset:2px}
+.primary {color:white;background:#0074e5;border-color:transparent;font-weight:650}
+small {color:#686c76} h1 {line-height:1.25;letter-spacing:-.035em}
+.between {display:flex;justify-content:space-between;align-items:center;gap:16px}
+.stack,label {display:grid;gap:8px}.stack {gap:16px}.stack input[type=checkbox]{justify-self:start}
+.panel,.login-card {background:white;border:1px solid #dedee4;border-radius:16px;padding:22px}
+.login-page {min-height:100vh;background:radial-gradient(ellipse at top center,#d4e4f5,#eaf0f7 42%,#f5f5f7 78%)}
+.login-bar {background:white;border-bottom:1px solid #dedee4}
+.login-bar>div {width:min(1248px,92%);min-height:72px;margin:auto;display:flex;align-items:center;gap:18px;color:#626775}
+.brand {display:inline-flex;align-items:center}
+.brand-image {display:block;width:164px;max-width:100%;height:52px;object-fit:contain}
+.login-wrap {width:min(512px,calc(100% - 36px));margin:24px auto}
+.back {display:inline-block;margin:0 16px 18px;color:#626c7a;font-size:13px}
+.login-card {border-radius:24px;padding:36px;box-shadow:0 20px 50px #344b6512}
+.login-card header {text-align:center;margin-bottom:32px}
+.login-card .brand-image {width:132px;height:42px;margin:auto}
+.login-card h1 {font-size:30px;margin:8px 0}.login-card label {font-size:14px;color:#505560}
+.login-card input {width:100%;height:45px;border-radius:12px}.login-card .primary {margin-top:6px;height:36px}
+.password-box {position:relative;margin-top:-8px}.password-box input {padding-right:58px}.password-box button {position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;font-size:13px;color:#677180}
+.workspace {display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+.sidebar {display:flex;flex-direction:column;gap:6px;padding:26px 16px;background:#fff;border-right:1px solid #dedee4}
+.sidebar small {margin-bottom:24px}
+.sidebar button {text-align:left;border:0;color:#545965}.sidebar button.current,.sidebar button:hover {background:#e5effc;color:#146cce}
+.admin {padding:30px 16px}.admin header {border-bottom:1px solid #dedee4;padding-bottom:16px}
+.admin .list-panel {padding-inline:12px}
+.admin .panel {overflow-x:auto}.admin table {width:100%;margin-top:16px;border-collapse:collapse}
+th,td {text-align:left;padding:13px 9px;border-bottom:1px solid #e7e8ed}th {background:#f6f7f9;font-weight:600}
+textarea {min-height:90px}.el-dialog {border-radius:16px}
+@media(max-width:760px){.workspace{grid-template-columns:150px minmax(0,1fr)}.admin{padding:20px 12px}.login-card{padding:28px 22px}}
+.list-pagination {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:20px;font-size:14px}

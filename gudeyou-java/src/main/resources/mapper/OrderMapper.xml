@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.gudeyou.mapper.OrderMapper">
+    <insert id="createMembership">
+        INSERT INTO gd_order(number,user_id,plan_name,days,cents) SELECT #{number},#{user},name,days,cents FROM gd_plan WHERE id=#{plan} AND enabled=1
+    </insert>
+
+    <select id="createdOrder" resultType="map">
+        SELECT number,plan_name,cents,days,state FROM gd_order WHERE number=#{number}
+    </select>
+
+    <select id="lockBuyer" resultType="map">
+        SELECT IFNULL(expires_at&gt;NOW(),0) AS vip FROM gd_user WHERE id=#{user} FOR UPDATE
+    </select>
+
+    <select id="lockVideo" resultType="map">
+        SELECT title,price FROM gd_material WHERE id=#{id} AND published=1 FOR UPDATE
+    </select>
+
+    <select id="previousPurchase" resultType="string">
+        SELECT number FROM gd_video_purchase WHERE user_id=#{user} AND material_id=#{id}
+    </select>
+
+    <insert id="createVideoOrder">
+        INSERT INTO gd_order(number,user_id,plan_name,days,cents) VALUES(#{number},#{user},LEFT(#{title},80),0,#{cents})
+    </insert>
+
+    <insert id="createPurchase">
+        INSERT INTO gd_video_purchase(number,user_id,material_id,title,payment_method,email,note) VALUES(#{number},#{user},#{id},#{title},#{method},#{email},#{note})
+    </insert>
+
+    <select id="vmqPayment" resultType="map">
+        SELECT p.pay_id,p.gateway_id,p.actual_cents,v.payment_method FROM gd_vmq_payment p
+        JOIN gd_video_purchase v ON v.number=p.number WHERE p.number=#{number} FOR UPDATE
+    </select>
+    <select id="vmqOrderNumber" resultType="string">
+        SELECT number FROM gd_vmq_payment WHERE pay_id=#{payId}
+    </select>
+    <insert id="insertVmqPayment">
+        INSERT INTO gd_vmq_payment(number,pay_id,gateway_id,actual_cents) VALUES(#{number},#{payId},#{gatewayId},#{cents})
+    </insert>
+
+    <update id="renewVmqPayment">
+        UPDATE gd_vmq_payment SET pay_id=#{payId},gateway_id=#{gatewayId},actual_cents=#{cents} WHERE number=#{number}
+    </update>
+
+    <select id="orderForBuyer" resultType="map">
+        SELECT o.number,o.plan_name,o.cents,o.days,o.state,o.created,v.material_id,v.title,v.payment_method FROM gd_order o LEFT JOIN gd_video_purchase v ON v.number=o.number WHERE o.number=#{number} AND o.user_id=#{userId}
+    </select>
+
+    <select id="lockOrder" resultType="map">
+        SELECT * FROM gd_order WHERE number=#{number} FOR UPDATE
+    </select>
+
+    <update id="markPaid">
+        UPDATE gd_order SET state='PAID',paid=NOW(),transaction_id=#{transaction} WHERE number=#{number}
+    </update>
+
+    <update id="extendMembership">
+        UPDATE gd_user SET expires_at=DATE_ADD(GREATEST(IFNULL(expires_at,NOW()),NOW()),INTERVAL #{days} DAY) WHERE id=#{userId}
+    </update>
+
+    <insert id="recordPayment">
+        INSERT INTO gd_membership_event(user_id,source,days,order_number,expires_at) SELECT id,'PAYMENT',#{days},#{number},expires_at FROM gd_user WHERE id=#{userId}
+    </insert>
+</mapper>

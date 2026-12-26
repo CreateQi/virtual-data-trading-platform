@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.gudeyou.mapper.AdminAccountMapper">
+    <select id="countUsername" resultType="integer">
+        SELECT COUNT(*) FROM gd_admin WHERE username=#{username}
+    </select>
+
+    <insert id="seedAdmin">
+        INSERT INTO gd_admin(username,password_hash,role) VALUES(#{username},#{passwordHash},'ADMIN') ON DUPLICATE KEY UPDATE id=id
+    </insert>
+
+    <select id="loginRecord" resultType="map">
+        SELECT id,password_hash,role FROM gd_admin WHERE username=#{username} AND enabled=1 AND role IN ('ADMIN','EDITOR')
+    </select>
+    <select id="activePassword" resultType="string">
+        SELECT password_hash FROM gd_admin WHERE id=#{id} AND enabled=1
+    </select>
+    <update id="changePassword">
+        UPDATE gd_admin SET password_hash=#{newHash}
+        WHERE id=#{id} AND enabled=1 AND BINARY password_hash=#{oldHash}
+    </update>
+</mapper>

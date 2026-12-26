@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.gudeyou.mapper.AccountMapper">
+    <insert id="reserveEmail">
+        INSERT INTO gd_registration_code(email,code_hash,sent_at) VALUES(#{address},'','2000-01-01') ON DUPLICATE KEY UPDATE email=VALUES(email)
+    </insert>
+
+    <update id="issueCode">
+        UPDATE gd_registration_code SET code_hash=#{codeHash},sent_at=NOW(),attempts=0 WHERE email=#{address} AND sent_at&lt;=DATE_SUB(NOW(),INTERVAL 60 SECOND)
+    </update>
+
+    <select id="lockCode" resultType="string">
+        SELECT code_hash FROM gd_registration_code WHERE email=#{address} AND attempts&lt;5 AND sent_at&gt;DATE_SUB(NOW(),INTERVAL 10 MINUTE) FOR UPDATE
+    </select>
+
+    <update id="recordFailure">
+        UPDATE gd_registration_code SET attempts=attempts+1 WHERE email=#{address}
+    </update>
+
+    <insert id="createUser">
+        INSERT INTO gd_user(email,password_hash,registered_at) VALUES(#{address},#{passwordHash},CURRENT_TIMESTAMP)
+    </insert>
+
+    <delete id="consumeCode">
+        DELETE FROM gd_registration_code WHERE email=#{address}
+    </delete>
+
+    <update id="recordLogin">
+        UPDATE gd_user SET last_login_at=CURRENT_TIMESTAMP WHERE id=#{id} AND deleted_at IS NULL
+    </update>
+    <select id="loginRecord" resultType="map">
+        SELECT id,password_hash,session_version FROM gd_user WHERE email=#{email} AND deleted_at IS NULL
+    </select>
+
+    <select id="profile" resultType="map">
+        SELECT id,email,expires_at,IFNULL(expires_at&gt;NOW(),0) AS vip FROM gd_user WHERE id=#{userId}
+    </select>
+
+    <update id="requestReset">
+        UPDATE gd_user SET reset_hash=SHA2(#{token},256),reset_until=DATE_ADD(NOW(),INTERVAL 15 MINUTE) WHERE email=#{address} AND deleted_at IS NULL AND (reset_until IS NULL OR reset_until&lt;DATE_ADD(NOW(),INTERVAL 14 MINUTE))
+    </update>
+
+    <update id="resetPassword">
+        UPDATE gd_user SET password_hash=#{passwordHash},session_version=session_version+1,reset_hash=NULL,reset_until=NULL WHERE email=#{email} AND deleted_at IS NULL AND reset_hash=SHA2(#{token},256) AND reset_until&gt;NOW()
+    </update>
+</mapper>

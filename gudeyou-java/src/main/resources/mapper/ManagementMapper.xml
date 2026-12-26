@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.gudeyou.mapper.ManagementMapper">
+    <select id="materials" resultType="map">
+        SELECT <include refid="cn.gudeyou.mapper.CatalogMapper.materialFields"/>,m.link,m.code,m.published <include refid="cn.gudeyou.mapper.CatalogMapper.materialTables"/>  ORDER BY m.updated DESC,m.id DESC
+    </select>
+
+    <update id="deleteUser">
+        UPDATE gd_user SET deleted_at=NOW(), session_version=session_version+1, reset_hash=NULL, reset_until=NULL
+        WHERE id=#{id} AND deleted_at IS NULL
+    </update>
+
+    <select id="users" resultType="map">
+        SELECT id,email,registered_at,last_login_at,expires_at FROM gd_user WHERE deleted_at IS NULL ORDER BY id DESC
+    </select>
+
+    <select id="plans" resultType="map">
+        SELECT * FROM gd_plan ORDER BY id DESC
+    </select>
+
+    <select id="orders" resultType="map">
+        SELECT o.*,u.email,v.title,v.email AS contact_email,v.note,v.payment_method FROM gd_order o LEFT JOIN gd_video_purchase v ON v.number=o.number JOIN gd_user u ON u.id=o.user_id ORDER BY o.created DESC
+    </select>
+
+    <select id="lockMaterial" resultType="map">
+        SELECT cover,detail_images,price FROM gd_material WHERE id=#{id} FOR UPDATE
+    </select>
+
+    <select id="categoryExists" resultType="map">
+        SELECT id FROM gd_category WHERE id=#{category}
+    </select>
+
+    <select id="history" resultType="map">
+        SELECT source,days,expires_at,created,order_number FROM gd_membership_event WHERE user_id=#{id} ORDER BY id DESC
+    </select>
+
+    <update id="extendMembership">
+        UPDATE gd_user SET expires_at=DATE_ADD(GREATEST(IFNULL(expires_at,NOW()),NOW()), INTERVAL #{days} DAY) WHERE id=#{id}
+    </update>
+
+    <insert id="recordExtension">
+        INSERT INTO gd_membership_event(user_id,source,days,expires_at) SELECT id,'MANUAL',#{days},expires_at FROM gd_user WHERE id=#{id}
+    </insert>
+
+    <select id="siteSettings" resultType="map">
+        SELECT name,content FROM gd_site WHERE name IN ('logo','navigation','notice','support','terms','disclaimer','invalidEmails')
+    </select>
+    <insert id="saveSetting">
+        INSERT INTO gd_site(name,content) VALUES(#{key},#{v}) ON DUPLICATE KEY UPDATE content=VALUES(content)
+    </insert>
+</mapper>
